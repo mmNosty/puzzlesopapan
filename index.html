@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine's Jigsaw Surprise</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --pink-light: #fff0f3;
+            --pink-main: #ff4d6d;
+            --pink-dark: #800f2f;
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: var(--pink-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 50px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* รูปฝั่งซ้าย: เริ่มต้นด้วยการเบลอ */
+        .reference-side {
+            text-align: center;
+        }
+
+        .img-box {
+            width: 300px;
+            height: 300px;
+            border: 10px solid white;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+            transition: all 1s ease;
+            filter: blur(15px) grayscale(100%); /* เบลอและขาวดำ */
+            opacity: 0.3;
+        }
+
+        /* คลาสที่จะใส่เมื่อต่อเสร็จ */
+        .img-box.unlocked {
+            filter: blur(0) grayscale(0%);
+            opacity: 1;
+            transform: scale(1.05);
+            border-color: #ffb3c1;
+        }
+
+        /* ฝั่งจิ๊กซอว์ */
+        #puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 2px;
+            border: 8px solid white;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .tile {
+            width: 100px;
+            height: 100px;
+            background-image: url('sopapan.jpg');
+            background-size: 300px 300px;
+            cursor: grab;
+        }
+
+        /* กำหนดตำแหน่งภาพ */
+        .tile[data-id="1"] { background-position: 0 0; }
+        .tile[data-id="2"] { background-position: -100px 0; }
+        .tile[data-id="3"] { background-position: -200px 0; }
+        .tile[data-id="4"] { background-position: 0 -100px; }
+        .tile[data-id="5"] { background-position: -100px -100px; }
+        .tile[data-id="6"] { background-position: -200px -100px; }
+        .tile[data-id="7"] { background-position: 0 -200px; }
+        .tile[data-id="8"] { background-position: -100px -200px; }
+        .tile[data-id="9"] { background-position: -200px -200px; }
+
+        .status-msg {
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--pink-main);
+            height: 30px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="color: var(--pink-dark);">🧩 You are my missing piece 💖</h1>
+    <p>"รักของเราก็เหมือนจิ๊กซอว์... ขอบคุณที่เข้ามาเติมเต็มกันนะ"</p>
+    
+    <div class="container">
+        <div class="reference-side">
+            <div class="img-box" id="secret-image">
+                <img src="sopapan.jpg" width="100%">
+            </div>
+            <div id="message" class="status-msg">พยายามเข้า! อีกนิดเดียว...</div>
+        </div>
+
+        <div class="puzzle-side">
+            <div id="puzzle-grid">
+                <div class="tile" data-id="1"></div>
+                <div class="tile" data-id="2"></div>
+                <div class="tile" data-id="3"></div>
+                <div class="tile" data-id="4"></div>
+                <div class="tile" data-id="5"></div>
+                <div class="tile" data-id="6"></div>
+                <div class="tile" data-id="7"></div>
+                <div class="tile" data-id="8"></div>
+                <div class="tile" data-id="9"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const grid = document.getElementById('puzzle-grid');
+        const secretImg = document.getElementById('secret-image');
+        const message = document.getElementById('message');
+
+        // ฟังก์ชันตรวจสอบความถูกต้อง
+        function checkWin() {
+            const currentOrder = Array.from(grid.children).map(tile => tile.getAttribute('data-id'));
+            const winOrder = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+            
+            if (JSON.stringify(currentOrder) === JSON.stringify(winOrder)) {
+                secretImg.classList.add('unlocked');
+                message.innerText = "❤️ สุขสันต์วันวาเลนไทน์! ❤️";
+                message.style.color = "#d90429";
+                
+                // ยิงพลุฉลอง!
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#ff4d6d', '#ffb3c1', '#ffffff']
+                });
+            }
+        }
+
+        // ตั้งค่าการลากวาง
+        new Sortable(grid, {
+            animation: 200,
+            onEnd: checkWin // ตรวจสอบทุกครั้งที่วางชิ้นส่วน
+        });
+
+        // สุ่มตำแหน่งเริ่มต้น
+        function shuffle() {
+            for (let i = grid.children.length; i >= 0; i--) {
+                grid.appendChild(grid.children[Math.random() * i | 0]);
+            }
+        }
+        
+        shuffle();
+    </script>
+</body>
+</html>
